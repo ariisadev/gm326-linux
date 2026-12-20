@@ -1,5 +1,7 @@
 # NEWMEN GM326 on Arch Linux
 
+[Educational technical research report](docs/research-report.md) · [Analysis scripts](analysis/)
+
 **Static white has no verified setting on the tested unit.** The owner saw steady multicolour lighting after pressing Fn+Backspace. With the lighting already steady, the owner reported that the same shortcut only made it brighter. No host configuration transfer appeared in the recorded shortcut trial. The observations fit fixed-colour lighting, but do not identify the LEDs, their wiring, or the controller.
 
 [Stock firmware preservation and recovery plan](FIRMWARE.md)
