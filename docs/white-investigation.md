@@ -122,3 +122,7 @@ The complete SQL schema and references can be listed with ConfigReferences.java 
 ## Approved passive capture
 
 Ari supplied a target-filtered capture during the proposed Fn+backslash trial. The [sanitized events](../usbmon-samples.tsv) show five successful eight-byte all-zero interrupt-IN completions on endpoint 1 and five submissions. No control transfer appears in the supplied lines. The address was 9 during this trial. Ari could not tell whether the G key changed hue or saw no visible change. The trace alone cannot verify the shortcut or identify the lighting effect. No RGB payload was observed. The visual comparison is inconclusive.
+
+## Warm-white follow-up
+
+The target is now `#FFFFDD`. The [redirection report](investigation-redirection.md) traces the frame-data lead, compares the Windows filter with the application wrappers, and describes the updated observer and offline Linux utility. No physical warm-white result has been observed.

@@ -62,15 +62,19 @@ From this repository on Linux, run the following to find the connected target an
 python gm326_observe.py
 ```
 
-Compare the two descriptor byte strings to the saved snapshot. For the passive input baseline, run the command below after usbmon and debugfs are available. When authentication finishes, tap and release Left Shift. Avoid other typing or reconnecting devices during the eight seconds. The helper resolves the current bus/address, elevates only the timed reader, filters the bus stream in memory, and prints matching events. Keyboard payloads can reveal what was typed. Inspect any trace before sharing it.
+Compare the two descriptor byte strings to the saved snapshot. The updated observer suppresses ordinary input by default. For an approved passive input baseline, run the command below after usbmon and debugfs are available. When authentication finishes, tap and release Left Shift. Avoid other typing or reconnecting devices during the eight seconds. The helper resolves the current bus/address, elevates only the timed reader, filters the bus stream in memory, and prints matching events. Keyboard payloads can reveal what was typed. Inspect any trace before sharing it.
 
 ```sh
-python gm326_observe.py --capture
+python gm326_observe.py --capture --include-input
 ```
 
 Look for a press and a release on interrupt IN. For a separate lighting trial, repeat the same command with one Shift tap on either side of Fn+Backspace. Record the visible outcome separately. The shortcut can leave the light in its selected state. An empty trace provides no evidence about lighting.
 
 On the test host, usbmon was loaded, the bus-3 binary monitor and both target hidraw nodes were root-owned mode 0600, and the normal account lacked permission to execute dumpcap. The operator verified the debugfs text path via sudo. TShark 5.0.1 exposes USB bus, address, pipe, setup request and HID data fields. For a future binary capture with suitable capture privileges, use interface usbmonN for bus N, then apply a Wireshark display filter such as `usb.bus_id == 3 && usb.device_address == 4` using the current numbers. A display filter does not restrict what is saved in a bus-wide pcap. The TSV here is a text-monitor export. Wireshark dissection of a GM326 pcap remains untested.
+
+## Linux discovery and warm-white investigation
+
+Run `python gm326_linux.py` to list cached interface and descriptor identities. Run `python gm326_linux.py --color '#FFFFDD'` for the offline UI colour value. Neither command writes to the keyboard. The observer now decodes HID setup requests and follows the original port across address changes, with possible gaps during enumeration. See the [warm-white report](docs/investigation-redirection.md) for limitations and the Windows filter trace. Run tests with `python -m unittest discover -s tests -v`.
 
 ## One approved Feature 7 read
 

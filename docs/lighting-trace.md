@@ -134,3 +134,7 @@ ghidra-analyzeHeadless PROJECT_DIR GM326 -process XYUI.dll -readOnly -noanalysis
 ~~~
 
 TransportFlows follows direct call references only. ItemFields searches instructions with scalar 0x2C and decompiles candidates with a matching field pattern. It also finds unrelated objects and can miss alternate addressing. The identified readers are bounded by these searches and manual inspection.
+
+## Frame-data lead
+
+**CONFIRMED** — 0x00407780 reads rows from t_light_frames into five 32-bit fields. Its direct caller 0x0041A010 copies the low byte at row offset 0x10 to a UI buffer passed to XYUI SetLightModeData at 0x10025C00. That setter copies the bytes into UI-owned memory. This does not establish a USB RGB serializer. See the [follow-up](investigation-redirection.md) for the trace and limitations.

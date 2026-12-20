@@ -147,3 +147,7 @@ Replace the uppercase paths with local paths. Repeat the import with DeviceDrive
 The [white investigation](white-investigation.md) traces stored key colours through both the edit and apply paths. **CONFIRMED** the inspected apply loop reduces key_rgb to a signed positive flag. White and red therefore produce the same flag. The [lighting trace](lighting-trace.md) documents the mode fields, host buffer sizes and separate macro IOCTL path.
 
 **UNVERIFIED** the actual USB mapping, firmware colour support, LED circuitry and static white. No USB writes, Windows execution, firmware changes or hardware modifications were performed. The proposed passive observation requires approval because the built-in shortcut changes the effect.
+
+## Investigation redirection
+
+The [warm-white follow-up](investigation-redirection.md) audits capture coverage, adds the Windows filter and frame-data findings, and documents the tested read-only Linux discovery utility. The USB colour encoding and physical warm-white capability remain unverified.
