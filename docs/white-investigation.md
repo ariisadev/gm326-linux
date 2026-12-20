@@ -118,3 +118,7 @@ UI click in mode 67 -> 0 or 00FFFF00 -> key item +2C
 The diagram describes distinct stored fields. It does not establish a path from color_value to key_rgb or to USB. The direct caller scan found no RGB channel packing in the examined transport builders. The 1024-byte IOCTL path is a macro path and remains separate.
 
 The complete SQL schema and references can be listed with ConfigReferences.java and SqlReferences.java. SymbolRefs.java lists direct imported-method references, including the sole GetKeyColor call in DeviceDriver.exe at 0x0041AEEE. TransportFlows.java lists direct calls to the specified targets. These tools do not resolve every indirect call or arbitrary pointer alias.
+
+## Approved passive capture
+
+Ari supplied a target-filtered capture during the proposed Fn+backslash trial. The [sanitized events](../usbmon-samples.tsv) show five successful eight-byte all-zero interrupt-IN completions on endpoint 1 and five submissions. No control transfer appears in the supplied lines. The address was 9 during this trial. Ari could not tell whether the G key changed hue or saw no visible change. The trace alone cannot verify the shortcut or identify the lighting effect. No RGB payload was observed. The visual comparison is inconclusive.
