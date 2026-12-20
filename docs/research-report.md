@@ -80,7 +80,7 @@ SetLightModeData at 0x10025C00 replaces a host buffer with a copy of the input a
 
 ## 12. Communication protocol
 
-**CONFIRMED** — DeviceDriver.exe imports HidD_GetAttributes and Windows enumeration functions. At 0x00433E00 it enumerates HID interfaces, parses identity information, opens matching paths and checks HID capabilities. The recovered condition includes usage page 0xFF00 and usage 1. This deserves care because the cached descriptor has separate 0xFF00 input and 0xFF01 feature collections. Confirm the selected Windows collection before equating it with a Linux hidraw node.
+**CONFIRMED** — DeviceDriver.exe imports HidD_GetAttributes and Windows enumeration functions. At 0x00433E00 it enumerates HID interfaces, parses identity information, opens matching paths and checks HID capabilities. Disassembly of the caps comparison selects usage page 0xFFFF and usage 1. The earlier 0xFF00 interpretation was incorrect. The cached descriptor has separate 0xFF00 input and 0xFF01 feature collections. See the [updated trace](white-investigation.md) for the unresolved handle mapping.
 
 At 0x0041FA90 a function builds a zero-initialized 64-byte buffer beginning with 05, copies up to 63 bytes after it when the third argument is zero, or places the third argument in byte 1 and copies up to 62 bytes after that. It waits on a mutex, calls WriteFile with length 64 and releases the mutex. The decompiler does not show a checked return status. The handle is stored at object offset 8.
 
