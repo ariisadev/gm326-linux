@@ -38,7 +38,7 @@ The [cached USB and HID descriptors](descriptor-snapshot.txt) came directly from
 | 1 | Feature 7 | 7 | Vendor page 0xFF01, application usage 1, field usage 3 |
 | 1 | Output 7 | 7 | Same page and collection, field usage 4 |
 
-Interfaces 0 and 1 advertise interrupt IN endpoints 0x81 and 0x82 respectively, each with an eight-byte maximum packet and descriptor interval of 10 ms. Interface 1 declares boot subclass and mouse protocol in its USB interface descriptor, although its HID collections contain keyboard, consumer, system and vendor data. The HID report descriptor determines the field map above. There is no interrupt OUT endpoint. Standard HID host writes would use the control endpoint. Report 7 occupies eight bytes including its ID. No command, response semantics, persistence or checksum is known. [Linux hidraw transport documentation](https://docs.kernel.org/hid/hidraw.html)
+Interfaces 0 and 1 advertise interrupt IN endpoints 0x81 and 0x82 respectively, each with an eight-byte maximum packet and descriptor interval of 10 ms. Interface 1 declares boot subclass and mouse protocol in its USB interface descriptor, although its HID collections contain keyboard, consumer, system and vendor data. The HID report descriptor determines the field map above. There is no interrupt OUT endpoint. Standard HID host writes would use the control endpoint. Report 7 occupies eight bytes including its ID. The data format, configuration commands and persistence remain unknown. [Linux hidraw transport documentation](https://docs.kernel.org/hid/hidraw.html)
 
 ## Two passive captures
 
@@ -69,6 +69,19 @@ Look for a press and a release on interrupt IN. For a separate lighting trial, r
 
 On the test host, usbmon was loaded, the bus-3 binary monitor and both target hidraw nodes were root-owned mode 0600, and the normal account lacked permission to execute dumpcap. The operator verified the debugfs text path via sudo. TShark 5.0.1 exposes USB bus, address, pipe, setup request and HID data fields. For a future binary capture with suitable capture privileges, use interface usbmonN for bus N, then apply a Wireshark display filter such as `usb.bus_id == 3 && usb.device_address == 4` using the current numbers. A display filter does not restrict what is saved in a bus-wide pcap. The TSV here is a text-monitor export. Wireshark dissection of a GM326 pcap remains untested.
 
+## One approved Feature 7 read
+
+After the passive trials, the operator approved and ran one read on Arch Linux x86-64. The [single-read utility](gm326_feature_read.py) matched the VID/PID, interface number and SHA-256 of the live report descriptor, opened the matching hidraw node read-only, and checked its identity again. It issued HIDIOCGFEATURE(8) once and used the returned byte count. The corresponding HID class request is GET_REPORT on endpoint 0, device-to-host: bmRequestType 0xA1, bRequest 0x01, wValue 0x0307, wIndex 0x0001, wLength 8. These are the expected setup fields inferred from the call. The operator recorded the hidraw result, without a simultaneous bus capture.
+
+```text
+/dev/hidraw3  1a2c:9d01  interface 1  Feature 7  requested length 8
+Returned 8 bytes: 07 01 16 00 00 00 00 00
+```
+
+Byte 0 is the ID. The seven payload bytes were `01 16 00 00 00 00 00`. The first pair matches the high and low bytes of the *numeric* USB device revision 0x0116. The USB descriptor itself stores that value little-endian as `16 01`. A firmware version field is one possible interpretation. One read from one unit supplies no field semantics. There is no verified association with brightness, colour or an effect number.
+
+Run `python -I gm326_feature_read.py` for identification alone. The operator used `sudo /usr/bin/python -I gm326_feature_read.py --read-once` for the one approved transaction. It sends no output report. A separate run would be a new active experiment.
+
 ## Existing software and security evidence
 
 - The OpenRGB 1.1 device CSV had no match for GM326, NEWMEN, 1A2C or 9D01. Some catalog entries omit IDs. [OpenRGB device data](https://openrgb.org/data/supported_devices_1.1.csv)
@@ -82,4 +95,6 @@ On the test host, usbmon was loaded, the bus-3 binary monitor and both target hi
 
 Compare one physical key across two or three documented effects, noting separately whether its hue changes or it only dims. Keep neighbouring light spill out of the observation if possible. Returning to steady mode alone only tests that mode. A clear photograph of the populated PCB showing revision, LED footprint and chip markings would help distinguish hardware explanations if one already exists for the same revision.
 
-An active feature read would require separate approval and a fresh descriptor check. For this descriptor the proposed operation is a single HID class GET_REPORT on endpoint 0, device-to-host, interface 1, Feature ID 7, eight bytes requested including the ID. A reply would establish that a read is implemented; its bytes would still need interpretation. The observer contains no hidraw I/O. A Linux configuration writer depends on a verified command and observable effect.
+A published GM326 teardown shows the underside of a red PCB around 2:13 and 3:35. The inspected frames do not resolve a chip marking or LED channel routing. The revision of that board is unknown. [GM326 disassembly at 2:13](https://www.youtube.com/watch?v=UicpMFk8rUM&t=133s)
+
+A Linux configuration writer depends on a verified command and observable effect. An authenticated copy of the manufacturer’s package or a detailed same-revision board photograph would advance the investigation without another device request.
