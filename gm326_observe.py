@@ -1,0 +1,72 @@
+"""Read cached GM326 descriptors or display a short, target-filtered usbmon trace."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+
+def locate():
+    matches = [
+        dev for dev in Path("/sys/bus/usb/devices").glob("*")
+        if (dev / "idVendor").is_file()
+        and (dev / "idVendor").read_text().strip() == "1a2c"
+        and (dev / "idProduct").read_text().strip() == "9d01"
+    ]
+    if len(matches) != 1:
+        sys.exit(f"Expected one 1a2c:9d01 device, found {len(matches)}.")
+    return matches[0]
+
+
+def is_target(line, bus, address):
+    """Match the full bus and address fields, including zero-padded addresses.
+
+    >>> is_target("ab 123 C Ii:3:004:1 0:8 8 = 02000000 00000000", 3, 4)
+    True
+    >>> is_target("ab 123 C Ii:3:014:1 0:8 8 = 00000000 00000000", 3, 4)
+    False
+    >>> is_target("ab 123 S Co:13:004:0", 3, 4)
+    False
+    """
+    fields = line.split(maxsplit=4)
+    if len(fields) < 4:
+        return False
+    endpoint = fields[3].split(":")
+    return (len(endpoint) == 4 and endpoint[1].isdigit() and endpoint[2].isdigit()
+            and int(endpoint[1]) == bus and int(endpoint[2]) == address)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--capture", action="store_true",
+                        help="use sudo for an eight-second read of the bus monitor")
+    args = parser.parse_args()
+    dev = locate()
+    bus = int((dev / "busnum").read_text())
+    address = int((dev / "devnum").read_text())
+    print(f"{dev.name} bus={bus} address={address}", flush=True)
+    if args.capture:
+        print("After sudo authentication, perform the agreed test action. "
+              "Avoid other input or reconnects for eight seconds.", flush=True)
+        cmd = ["sudo", "timeout", "8", "cat", f"/sys/kernel/debug/usb/usbmon/{bus}u"]
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as monitor:
+            for line in monitor.stdout:
+                if is_target(line, bus, address):
+                    print(line.rstrip(), flush=True)
+            status = monitor.wait()
+        if status != 124:
+            sys.exit(f"Monitor ended before the timeout (status {status}).")
+        return
+
+    for key in ("product", "version", "bcdDevice", "speed"):
+        print(f"{key}={(dev / key).read_text().strip()}")
+    print("usb_descriptors=" + (dev / "descriptors").read_bytes().hex())
+    for hid in sorted(dev.glob("*:*/0003:*/report_descriptor")):
+        data = hid.read_bytes()
+        print(f"interface={hid.parent.parent.name} "
+              f"driver={(hid.parent / 'driver').resolve().name} "
+              f"descriptor_bytes={len(data)}")
+        print(data.hex())
+
+
+if __name__ == "__main__":
+    main()
