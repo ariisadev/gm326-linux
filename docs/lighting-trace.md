@@ -1,5 +1,7 @@
 # Lighting and transport trace
 
+Phase 2 findings are at the end of this file. Earlier sections retain the investigation history.
+
 ## Result
 
 **UNVERIFIED** — Uniform white remains untested. The strongest new evidence is the application's colour-to-widget path and a separate driver control path. Their connection has not been established. The GM326's LED circuitry and controller remain unidentified.
@@ -87,3 +89,48 @@ ghidra-analyzeHeadless PROJECT_DIR GM326 -process DeviceDriver.exe -readOnly -no
 ColorReferences lists direct references to named imports. Selected exports approximate C. Callers follows direct call references up to three levels with a 60-function limit. GlobalRefs lists references to a data address. Indirect calls can escape static reference analysis. Zword was checked again and remains unavailable in the command environment.
 
 No active protocol experiment was performed. No Linux writer or replacement firmware is ready for use.
+
+## Phase 2 · direct callers and command builders
+
+**CONFIRMED** — 0x004212D0 dispatches queue type 7 to 0x0041A8B0, type 8 to 0x00421CD0 and type 10 to 0x00421550. The following graph describes host code. The selected collection and physical effects remain unverified.
+
+~~~text
+mode selection -> 0041B5B0 -> 00437F30 or 00438000
+queued type 7  -> 0041A8B0 -> 00437F30 or 00438000
+key edit       -> 0041AD20 -> 00405970 + 00437F30
+queued type 8  -> 00421CD0 -> 00405C30 -> 00437F30 per row
+queued type 10 -> 00421550 -> 00437F30 or 00438000
+00437F30 / 00438130 -> 004394B0 -> HidD_SetFeature, 64 bytes
+00438000 -> 004393D0 -> WriteFile, 65 bytes or collection length
+~~~
+
+At 0x0041A8B0 the branch for device type below 200 builds the following 64-byte host buffer. Byte offsets were checked against x86 instructions at 0x0041A93A–0x0041A9A0. The type 101 value comes from config.xml. Whether this branch uses the connected board's handle is unresolved.
+
+| Offset | Host value |
+| --- | --- |
+| 0–2 | 07 FF FF |
+| 3 | mode, except 1 becomes 0 |
+| 4 | brightness minus one when nonzero |
+| 5 | (colorindex << 4) OR speed, then minus one when nonzero, stored as a byte |
+| 6 | combo selection when config_func has bit 0x100, otherwise zero |
+| 7 | direction, low byte |
+| 8–63 | zero |
+
+0x0041B5B0 uses a related mode-selection buffer with different field handling. The type ≥200 branch starts with BB AA 99 88 AA and uses WriteFile through 0x00438000. Keep the two formats separate. 0x0041AAA0 scales a UI value to at most 255 and sends a 07-prefixed buffer via 0x00438130. Its caller 0x0041AA50 checks mode 3 and config bit 0x200. The UI operation's physical meaning remains unverified.
+
+0x0041AFC0 updates brightness in the local record, 0x0041B140 updates speed, 0x0041B2C0 direction, and 0x0041B440 the colour index. Each saves through 0x004051C0 and queues a type 7 apply when the queue is empty. The examined handlers do not send a 24-bit colour value. 0x0041B850 toggles a UI editing state and sends a separate buffer. 0x00421550 sends a different command and refreshes the UI. No general lighting-enable command has been established.
+
+**CONFIRMED** — The 1,024-byte path at 0x0042BB70 loads t_key_macro_data through 0x00404820. Its records use a 16-bit value, 07 and a flag with bit 1 set. It calls 0x0040E330 with control code 0x22A000 after a 256-byte zero-buffer call. No key_rgb read was found in that path. The Windows driver translation remains unknown. The input buffer length is a host IOCTL length.
+
+### Reproduce
+
+From a separate imported Ghidra project, run against the matching vendor binary. These scripts process the program read-only.
+
+~~~sh
+ghidra-analyzeHeadless PROJECT_DIR GM326 -process DeviceDriver.exe -readOnly -noanalysis -scriptPath analysis -postScript TransportFlows.java transports.txt 00437f30 00438130 00438000 0040e330
+ghidra-analyzeHeadless PROJECT_DIR GM326 -process DeviceDriver.exe -readOnly -noanalysis -scriptPath analysis -postScript SymbolRefs.java symbols.txt GetKeyColor SetKeyColor SetLightModeColor SetLightModeData GetKeyItems
+ghidra-analyzeHeadless PROJECT_DIR GM326 -process DeviceDriver.exe -readOnly -noanalysis -scriptPath analysis -postScript ConfigReferences.java config.txt
+ghidra-analyzeHeadless PROJECT_DIR GM326 -process XYUI.dll -readOnly -noanalysis -scriptPath analysis -postScript ItemFields.java items.txt
+~~~
+
+TransportFlows follows direct call references only. ItemFields searches instructions with scalar 0x2C and decompiles candidates with a matching field pattern. It also finds unrelated objects and can miss alternate addressing. The identified readers are bounded by these searches and manual inspection.

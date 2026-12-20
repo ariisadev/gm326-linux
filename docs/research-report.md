@@ -141,3 +141,9 @@ ghidra-analyzeHeadless PROJECT_DIR GM326 -process XYUI.dll -noanalysis -scriptPa
 ```
 
 Replace the uppercase paths with local paths. Repeat the import with DeviceDriver.exe and Transport.java for the write wrapper. Inspect references in Ghidra's Listing view to continue the call graph. [Ghidra documentation](https://ghidra-sre.org/) · [Linux HID transport](https://docs.kernel.org/hid/hidraw.html) · [USB DFU specification](https://www.usb.org/sites/default/files/DFU_1.1.pdf)
+
+## Phase 2 · updated findings
+
+The [white investigation](white-investigation.md) traces stored key colours through both the edit and apply paths. **CONFIRMED** the inspected apply loop reduces key_rgb to a signed positive flag. White and red therefore produce the same flag. The [lighting trace](lighting-trace.md) documents the mode fields, host buffer sizes and separate macro IOCTL path.
+
+**UNVERIFIED** the actual USB mapping, firmware colour support, LED circuitry and static white. No USB writes, Windows execution, firmware changes or hardware modifications were performed. The proposed passive observation requires approval because the built-in shortcut changes the effect.
